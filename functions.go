@@ -121,7 +121,7 @@ func WriteHoldingRegisters(s *Server, frame Framer) ([]byte, *Exception) {
 	var data []byte
 
 	if len(valueBytes)/2 != numRegs {
-		exception = &IllegalDataAddress
+		return data, &IllegalDataAddress
 	}
 
 	// Copy data to memroy

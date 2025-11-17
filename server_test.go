@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goburrow/modbus"
+	"github.com/grid-x/modbus"
 )
 
 func TestAduRegisterAndNumber(t *testing.T) {
@@ -55,25 +55,27 @@ func TestModbus(t *testing.T) {
 	// Allow the server to start and to avoid a connection refused on the client
 	time.Sleep(1 * time.Millisecond)
 
+	ctx := t.Context()
+
 	// Client
 	handler := modbus.NewTCPClientHandler("127.0.0.1:3333")
 	// Connect manually so that multiple requests are handled in one connection session
-	err = handler.Connect()
+	err = handler.Connect(ctx)
 	if err != nil {
 		t.Errorf("failed to connect, got %v\n", err)
 		t.FailNow()
 	}
-	defer handler.Close()
+	defer handler.Close() // nolint:errcheck
 	client := modbus.NewClient(handler)
 
 	// Coils
-	results, err := client.WriteMultipleCoils(100, 9, []byte{255, 1})
+	_, err = client.WriteMultipleCoils(ctx, 100, 9, []byte{255, 1})
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
 	}
 
-	results, err = client.ReadCoils(100, 16)
+	results, err := client.ReadCoils(ctx, 100, 16)
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
@@ -85,7 +87,7 @@ func TestModbus(t *testing.T) {
 	}
 
 	// Discrete inputs
-	results, err = client.ReadDiscreteInputs(0, 64)
+	results, err = client.ReadDiscreteInputs(ctx, 0, 64)
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
@@ -99,7 +101,7 @@ func TestModbus(t *testing.T) {
 	}
 
 	// Holding registers
-	results, err = client.WriteMultipleRegisters(1, 2, []byte{0, 3, 0, 4})
+	results, err = client.WriteMultipleRegisters(ctx, 1, 2, []byte{0, 3, 0, 4})
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
@@ -111,7 +113,7 @@ func TestModbus(t *testing.T) {
 		t.Errorf("expected %v, got %v", expect, got)
 	}
 
-	results, err = client.ReadHoldingRegisters(1, 2)
+	results, err = client.ReadHoldingRegisters(ctx, 1, 2)
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
@@ -125,7 +127,7 @@ func TestModbus(t *testing.T) {
 	// Input registers
 	s.InputRegisters[65530] = 1
 	s.InputRegisters[65535] = 65535
-	results, err = client.ReadInputRegisters(65530, 6)
+	results, err = client.ReadInputRegisters(ctx, 65530, 6)
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()

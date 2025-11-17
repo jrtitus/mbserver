@@ -6,7 +6,7 @@ import (
 	"net"
 	"sync"
 
-	"github.com/goburrow/serial"
+	"github.com/grid-x/serial"
 )
 
 // Server is a Modbus slave with allocated memory for discrete inputs, coils, etc.
@@ -90,20 +90,20 @@ func (s *Server) handler() {
 	for {
 		request := <-s.requestChan
 		response := s.handle(request)
-		request.conn.Write(response.Bytes())
+		request.conn.Write(response.Bytes()) // nolint:errcheck
 	}
 }
 
 // Close stops listening to TCP/IP ports and closes serial ports.
 func (s *Server) Close() {
 	for _, listen := range s.listeners {
-		listen.Close()
+		listen.Close() // nolint:errcheck
 	}
 
 	close(s.portsCloseChan)
 	s.portsWG.Wait()
 
 	for _, port := range s.ports {
-		port.Close()
+		port.Close() // nolint:errcheck
 	}
 }

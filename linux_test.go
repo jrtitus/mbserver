@@ -1,4 +1,4 @@
-// +build linux
+//go:build linux
 
 package mbserver
 
@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goburrow/modbus"
-	"github.com/goburrow/serial"
+	"github.com/grid-x/modbus"
+	"github.com/grid-x/serial"
 )
 
 // The serial read and close has a known race condition.
@@ -46,16 +46,18 @@ func TestModbusRTU(t *testing.T) {
 	// Allow the server to start and to avoid a connection refused on the client
 	time.Sleep(1 * time.Millisecond)
 
+	ctx := t.Context()
+
 	// Client
 	handler := modbus.NewRTUClientHandler("ttyBAR")
 	handler.BaudRate = 115200
 	handler.DataBits = 8
 	handler.Parity = "N"
 	handler.StopBits = 1
-	handler.SlaveId = 1
+	handler.SlaveID = 1
 	handler.Timeout = 5 * time.Second
 	// Connect manually so that multiple requests are handled in one connection session
-	err = handler.Connect()
+	err = handler.Connect(ctx)
 	if err != nil {
 		t.Errorf("failed to connect, got %v\n", err)
 		t.FailNow()
@@ -64,13 +66,13 @@ func TestModbusRTU(t *testing.T) {
 	client := modbus.NewClient(handler)
 
 	// Coils
-	_, err = client.WriteMultipleCoils(100, 9, []byte{255, 1})
+	_, err = client.WriteMultipleCoils(ctx, 100, 9, []byte{255, 1})
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()
 	}
 
-	results, err := client.ReadCoils(100, 16)
+	results, err := client.ReadCoils(ctx, 100, 16)
 	if err != nil {
 		t.Errorf("expected nil, got %v\n", err)
 		t.FailNow()

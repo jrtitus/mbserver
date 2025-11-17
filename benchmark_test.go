@@ -1,12 +1,13 @@
 package mbserver
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"testing"
 	"time"
 
-	"github.com/goburrow/modbus"
+	"github.com/grid-x/modbus"
 )
 
 type serverClient struct {
@@ -33,7 +34,7 @@ func serverClientSetup() *serverClient {
 	// Server
 	setup.slave = NewServer()
 	addr := getFreePort()
-	go setup.slave.ListenTCP(addr)
+	go setup.slave.ListenTCP(addr) // nolint:errcheck
 
 	// Wait for the server to start
 	time.Sleep(1 * time.Millisecond)
@@ -41,7 +42,7 @@ func serverClientSetup() *serverClient {
 	// Client
 	setup.clientTCPHandler = modbus.NewTCPClientHandler(addr)
 	// Connect manually so that multiple requests are handled in one connection session
-	setup.err = setup.clientTCPHandler.Connect()
+	setup.err = setup.clientTCPHandler.Connect(context.Background())
 	if setup.err != nil {
 		return setup
 	}
@@ -52,7 +53,7 @@ func serverClientSetup() *serverClient {
 }
 
 func (setup *serverClient) Close() {
-	setup.clientTCPHandler.Close()
+	setup.clientTCPHandler.Close() // nolint:errcheck
 	setup.slave.Close()
 }
 
@@ -67,7 +68,7 @@ func BenchmarkModbusWrite1968MultipleCoils(b *testing.B) {
 	dataSize := len(data)
 	for i := 0; i < b.N; i++ {
 		// Coils
-		results, err := setup.client.WriteMultipleCoils(100, uint16(dataSize*8), data)
+		results, err := setup.client.WriteMultipleCoils(b.Context(), 100, uint16(dataSize*8), data)
 		if err != nil {
 			b.Fatalf("expected nil, got %v, %v\n", err, results)
 		}
@@ -82,7 +83,7 @@ func BenchmarkModbusRead2000Coils(b *testing.B) {
 	defer setup.Close()
 
 	for i := 0; i < b.N; i++ {
-		results, err := setup.client.ReadCoils(0, 2000)
+		results, err := setup.client.ReadCoils(b.Context(), 0, 2000)
 		if err != nil {
 			b.Fatalf("expected nil, got %v, %v\n", err, results)
 		}
@@ -97,7 +98,7 @@ func BenchmarkModbusRead2000DiscreteInputs(b *testing.B) {
 	defer setup.Close()
 
 	for i := 0; i < b.N; i++ {
-		results, err := setup.client.ReadDiscreteInputs(0, 2000)
+		results, err := setup.client.ReadDiscreteInputs(b.Context(), 0, 2000)
 		if err != nil {
 			b.Fatalf("expected nil, got %v, %v\n", err, results)
 		}
@@ -114,7 +115,7 @@ func BenchmarkModbusWrite123MultipleRegisters(b *testing.B) {
 	data := make([]byte, 246)
 	dataSize := len(data) / 2
 	for i := 0; i < b.N; i++ {
-		results, err := setup.client.WriteMultipleRegisters(0, uint16(dataSize), data)
+		results, err := setup.client.WriteMultipleRegisters(b.Context(), 0, uint16(dataSize), data)
 		if err != nil {
 			b.Fatalf("expected nil, got %v, %v\n", err, results)
 		}
@@ -129,7 +130,7 @@ func BenchmarkModbusRead125HoldingRegisters(b *testing.B) {
 	defer setup.Close()
 
 	for i := 0; i < b.N; i++ {
-		results, err := setup.client.ReadHoldingRegisters(1, 125)
+		results, err := setup.client.ReadHoldingRegisters(b.Context(), 1, 125)
 		if err != nil {
 			b.Fatalf("expected nil, got %v, %v\n", err, results)
 		}
@@ -150,24 +151,26 @@ func Example() {
 	// Wait for the server to start
 	time.Sleep(1 * time.Millisecond)
 
+	ctx := context.Background()
+
 	// Connect a client.
 	handler := modbus.NewTCPClientHandler("localhost:1502")
-	err = handler.Connect()
+	err = handler.Connect(ctx)
 	if err != nil {
 		log.Printf("%v\n", err)
 		return
 	}
-	defer handler.Close()
+	defer handler.Close() // nolint:errcheck
 	client := modbus.NewClient(handler)
 
 	// Write some registers.
-	_, err = client.WriteMultipleRegisters(0, 3, []byte{0, 3, 0, 4, 0, 5})
+	_, err = client.WriteMultipleRegisters(ctx, 0, 3, []byte{0, 3, 0, 4, 0, 5})
 	if err != nil {
 		log.Printf("%v\n", err)
 	}
 
 	// Read those registers back.
-	results, err := client.ReadHoldingRegisters(0, 3)
+	results, err := client.ReadHoldingRegisters(ctx, 0, 3)
 	if err != nil {
 		log.Printf("%v\n", err)
 	}
@@ -214,18 +217,20 @@ func ExampleServer_RegisterFunctionHandler() {
 	// Wait for the server to start
 	time.Sleep(1 * time.Millisecond)
 
+	ctx := context.Background()
+
 	// Connect a client.
 	handler := modbus.NewTCPClientHandler("localhost:4321")
-	err = handler.Connect()
+	err = handler.Connect(ctx)
 	if err != nil {
 		log.Printf("%v\n", err)
 		return
 	}
-	defer handler.Close()
+	defer handler.Close() // nolint:errcheck
 	client := modbus.NewClient(handler)
 
 	// Read discrete inputs.
-	results, err := client.ReadDiscreteInputs(0, 16)
+	results, err := client.ReadDiscreteInputs(ctx, 0, 16)
 	if err != nil {
 		log.Printf("%v\n", err)
 	}

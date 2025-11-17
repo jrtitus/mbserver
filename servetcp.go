@@ -20,7 +20,7 @@ func (s *Server) accept(listen net.Listener) error {
 		}
 
 		go func(conn net.Conn) {
-			defer conn.Close()
+			defer conn.Close() // nolint:errcheck
 
 			for {
 				packet := make([]byte, 512)
@@ -56,7 +56,7 @@ func (s *Server) ListenTCP(addressPort string) (err error) {
 		return err
 	}
 	s.listeners = append(s.listeners, listen)
-	go s.accept(listen)
+	go s.accept(listen) // nolint:errcheck
 	return err
 }
 
@@ -68,6 +68,6 @@ func (s *Server) ListenTLS(addressPort string, config *tls.Config) (err error) {
 		return err
 	}
 	s.listeners = append(s.listeners, listen)
-	go s.accept(listen)
+	go s.accept(listen) // nolint:errcheck
 	return err
 }
